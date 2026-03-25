@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PsychAI Copilot — Henry Sánchez Rueda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #F0F4FF;
+  --white:    #FFFFFF;
+  --blue:     #1E40AF;
+  --blue-l:   #3B82F6;
+  --blue-ll:  #DBEAFE;
+  --cyan:     #0891B2;
+  --cyan-l:   #06B6D4;
+  --cyan-ll:  #CFFAFE;
+  --violet:   #7C3AED;
+  --violet-l: #A78BFA;
+  --violet-ll:#EDE9FE;
+  --rose:     #E11D48;
+  --rose-l:   #FB7185;
+  --rose-ll:  #FFE4E6;
+  --amber:    #D97706;
+  --amber-ll: #FEF3C7;
+  --green:    #059669;
+  --green-ll: #D1FAE5;
+  --navy:     #0F172A;
+  --slate:    #334155;
+  --muted:    #64748B;
+  --border:   #E2E8F0;
+  --text:     #0F172A;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;overflow-x:hidden;}
+
+/* PROGRESS */
+#prog{position:fixed;top:0;left:0;height:4px;width:0%;background:linear-gradient(90deg,var(--blue),var(--cyan-l),var(--violet));z-index:200;transition:width .25s;border-radius:0 3px 3px 0;}
+#ctr{position:fixed;top:16px;right:20px;font-family:monospace;font-size:11px;color:var(--muted);z-index:200;background:rgba(255,255,255,.92);padding:4px 10px;border-radius:20px;border:1px solid var(--border);letter-spacing:.1em;}
+#hint{position:fixed;bottom:18px;right:20px;font-size:11px;color:var(--muted);font-family:monospace;z-index:200;background:rgba(255,255,255,.92);padding:5px 12px;border-radius:20px;border:1px solid var(--border);transition:opacity 1s;}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .65s ease,transform .65s ease;}
+.rv.on{opacity:1;transform:translateY(0);}
+.rv-l{opacity:0;transform:translateX(-28px);transition:opacity .65s ease,transform .65s ease;}
+.rv-l.on{opacity:1;transform:translateX(0);}
+.rv-r{opacity:0;transform:translateX(28px);transition:opacity .65s ease,transform .65s ease;}
+.rv-r.on{opacity:1;transform:translateX(0);}
+.rv-s{opacity:0;transform:scale(.92);transition:opacity .6s ease,transform .6s ease;}
+.rv-s.on{opacity:1;transform:scale(1);}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}
+.d4{transition-delay:.4s}.d5{transition-delay:.5s}.d6{transition-delay:.6s}
+
+/* ══ COVER ══ */
+.cover{
+  min-height:100vh;background:var(--navy);
+  display:flex;align-items:center;
+  padding:80px 72px;position:relative;overflow:hidden;
+}
+
+/* Neural net background */
+.neural-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 70% 40%, rgba(59,130,246,.18) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 50% at 20% 70%, rgba(124,58,237,.12) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 40% at 80% 80%, rgba(6,182,212,.1) 0%, transparent 50%);
+}
+
+.neural-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+
+/* Animated pulse rings */
+.pulse-ring{
+  position:absolute;
+  border-radius:50%;
+  border:1px solid rgba(59,130,246,.15);
+  animation:expand 4s ease-out infinite;
+}
+.pulse-ring:nth-child(1){width:300px;height:300px;right:15%;top:10%;animation-delay:0s;}
+.pulse-ring:nth-child(2){width:500px;height:500px;right:8%;top:-5%;animation-delay:1.5s;}
+.pulse-ring:nth-child(3){width:700px;height:700px;right:2%;top:-15%;animation-delay:3s;}
+
+@keyframes expand{
+  0%{transform:scale(.8);opacity:.6;}
+  100%{transform:scale(1.2);opacity:0;}
+}
+
+.cover-inner{position:relative;z-index:1;max-width:800px;}
+
+.cover-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(59,130,246,.15);
+  border:1px solid rgba(59,130,246,.3);
+  color:#93C5FD;font-family:monospace;
+  font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+  padding:6px 14px;border-radius:20px;margin-bottom:28px;
+}
+.cover-badge::before{content:'';width:6px;height:6px;background:#60A5FA;border-radius:50%;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(1.5);}}
+
+.cover-title{
+  font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  font-size:clamp(4.5rem,11vw,9.5rem);
+  font-weight:800;line-height:.86;letter-spacing:-.04em;
+  color:#fff;margin-bottom:20px;
+}
+.cover-title .c1{color:#60A5FA;}
+.cover-title .c2{color:#A78BFA;}
+
+.cover-concept{
+  font-size:1.1rem;color:rgba(255,255,255,.45);
+  max-width:46ch;line-height:1.7;margin-bottom:36px;
+}
+
+.cover-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:36px;}
+.ctag{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);font-size:10px;letter-spacing:.15em;text-transform:uppercase;padding:5px 12px;border-radius:4px;font-family:monospace;}
+
+.cover-author{border-top:1px solid rgba(255,255,255,.1);padding-top:22px;}
+.auth-name{font-family:'Cabinet Grotesk',sans-serif;font-size:1.1rem;font-weight:800;color:#fff;}
+.auth-role{font-family:monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.32);margin-top:5px;}
+
+/* Big ghost text */
+.cover-ghost{
+  position:absolute;right:-2%;bottom:-8%;
+  font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  font-size:32vw;font-weight:800;line-height:.8;
+  color:rgba(255,255,255,.018);pointer-events:none;
+  letter-spacing:-.05em;user-select:none;
+}
+
+/* ══ SLIDE BASE ══ */
+.slide{
+  min-height:100vh;padding:80px 72px;
+  display:flex;flex-direction:column;justify-content:center;
+  max-width:1140px;margin:0 auto;
+  border-bottom:1px solid var(--border);
+  position:relative;
+}
+.slide-num{font-family:monospace;font-size:11px;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-bottom:10px;}
+h2{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:clamp(1.8rem,3.8vw,2.8rem);font-weight:800;line-height:1.1;letter-spacing:-.025em;color:var(--navy);margin-bottom:16px;}
+h2 em{font-style:normal;color:var(--blue);}
+h3{font-family:'Cabinet Grotesk',sans-serif;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--blue);margin-bottom:10px;}
+.lead{font-size:1.02rem;color:var(--slate);line-height:1.75;max-width:68ch;}
+strong{color:var(--navy);font-weight:600;}
+
+/* STAT CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px;margin-top:28px;}
+.scard{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:26px 22px;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s;cursor:default;}
+.scard:hover{transform:translateY(-6px);box-shadow:0 18px 44px rgba(30,64,175,.1);}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;border-radius:18px 18px 0 0;}
+.scard.blue::before{background:var(--blue);}
+.scard.cyan::before{background:var(--cyan-l);}
+.scard.violet::before{background:var(--violet);}
+.scard.rose::before{background:var(--rose);}
+.scard.amber::before{background:var(--amber);}
+.scard.green::before{background:var(--green);}
+.snum{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:3.2rem;font-weight:800;line-height:1;margin-bottom:10px;letter-spacing:-.03em;}
+.scard.blue .snum{color:var(--blue);}
+.scard.cyan .snum{color:var(--cyan);}
+.scard.violet .snum{color:var(--violet);}
+.scard.rose .snum{color:var(--rose);}
+.scard.amber .snum{color:var(--amber);}
+.scard.green .snum{color:var(--green);}
+.slabel{font-size:.875rem;color:var(--slate);line-height:1.5;}
+
+/* INFO BOX */
+.ibox{background:var(--blue-ll);border-left:4px solid var(--blue);padding:16px 20px;border-radius:0 12px 12px 0;margin-top:22px;font-size:.9rem;color:var(--blue);line-height:1.65;max-width:78ch;}
+.ibox.cyan{background:var(--cyan-ll);border-left-color:var(--cyan-l);color:var(--cyan);}
+.ibox.violet{background:var(--violet-ll);border-left-color:var(--violet);color:var(--violet);}
+.ibox.rose{background:var(--rose-ll);border-left-color:var(--rose);color:var(--rose);}
+.ibox.amber{background:var(--amber-ll);border-left-color:var(--amber);color:var(--amber);}
+.ibox.green{background:var(--green-ll);border-left-color:var(--green);color:var(--green);}
+.ibox.navy{background:var(--navy);border-left-color:var(--cyan-l);color:#fff;padding:20px 24px;}
+.ibox.navy strong{color:var(--cyan-l);}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px;}
+@media(max-width:720px){.two-col{grid-template-columns:1fr;}}
+.ccol{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:24px;transition:transform .25s,box-shadow .25s;}
+.ccol:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(30,64,175,.08);}
+
+/* BULLET LIST */
+ul.blist{list-style:none;display:flex;flex-direction:column;gap:9px;}
+ul.blist li{color:var(--slate);font-size:.915rem;padding-left:20px;position:relative;line-height:1.65;}
+ul.blist li::before{content:'▸';position:absolute;left:0;color:var(--blue-l);font-size:.75rem;top:4px;}
+ul.blist li strong{color:var(--navy);font-weight:600;}
+
+/* TABLE */
+.tw{background:var(--white);border-radius:14px;border:1px solid var(--border);overflow:hidden;margin-top:24px;}
+table{width:100%;border-collapse:collapse;font-size:.875rem;}
+thead{background:var(--navy);}
+thead th{padding:12px 16px;text-align:left;font-family:monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.65);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--blue-ll);}
+tbody td{padding:11px 16px;color:var(--slate);vertical-align:top;line-height:1.55;}
+tbody td:first-child{color:var(--navy);font-weight:600;}
+
+/* ══ SLIDE 2 — PROBLEMA ══ */
+.prob-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:28px;}
+.prob-card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:22px;transition:transform .25s,box-shadow .25s;}
+.prob-card:hover{transform:translateY(-5px);box-shadow:0 14px 36px rgba(30,64,175,.1);}
+.prob-icon{font-size:2rem;margin-bottom:12px;}
+.prob-title{font-weight:700;font-size:.88rem;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);margin-bottom:5px;}
+.prob-body{font-size:.875rem;color:var(--muted);line-height:1.6;}
+
+/* Cognitive load visual */
+.cload{
+  background:linear-gradient(135deg,var(--navy),#1E3A5F);
+  border-radius:18px;padding:28px;color:white;margin-top:24px;
+  position:relative;overflow:hidden;
+}
+.cload::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 60% at 50% 50%,rgba(59,130,246,.2) 0%,transparent 70%);
+}
+.cload-inner{position:relative;z-index:1;}
+.cload-title{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:1.1rem;font-weight:800;color:#93C5FD;margin-bottom:6px;}
+.cload-text{font-size:.9rem;color:rgba(255,255,255,.6);line-height:1.6;max-width:60ch;}
+
+/* ══ SLIDE 3 — COMPETIDORES ══ */
+.comp-hero{
+  background:var(--navy);border-radius:16px;padding:24px 28px;
+  margin-bottom:20px;position:relative;overflow:hidden;
+}
+.comp-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(6,182,212,.12) 0%,transparent 65%);}
+.comp-hero-inner{position:relative;z-index:1;}
+.comp-hero-tag{font-family:monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan-l);margin-bottom:8px;}
+.comp-hero-text{font-size:1.1rem;font-weight:600;color:white;line-height:1.5;}
+.comp-hero-diff{margin-top:10px;font-family:monospace;font-size:.82rem;color:rgba(255,255,255,.45);}
+
+.comp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.comp-card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:22px;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s;}
+.comp-card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(30,64,175,.09);}
+.comp-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:16px 16px 0 0;}
+.comp-card.t1::before{background:linear-gradient(90deg,#06B6D4,#3B82F6);}
+.comp-card.t2::before{background:linear-gradient(90deg,#3B82F6,#6366F1);}
+.comp-card.t3::before{background:linear-gradient(90deg,#7C3AED,#A78BFA);}
+.comp-card.t4::before{background:linear-gradient(90deg,#E11D48,#F97316);}
+.comp-name{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:1.15rem;font-weight:800;color:var(--navy);margin-bottom:4px;}
+.comp-tag{font-family:monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.comp-body{font-size:.845rem;color:var(--slate);line-height:1.6;}
+.comp-badge{display:inline-block;margin-top:10px;background:var(--blue-ll);color:var(--blue);font-family:monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;border-radius:4px;}
+
+/* ══ SLIDE 4 — DIFERENCIAL ══ */
+.diff-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px;}
+.diff-card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;gap:16px;align-items:flex-start;transition:transform .25s,box-shadow .25s;}
+.diff-card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(30,64,175,.09);}
+.diff-icon{
+  width:46px;height:46px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;flex-shrink:0;
+}
+.diff-icon.blue{background:var(--blue-ll);}
+.diff-icon.cyan{background:var(--cyan-ll);}
+.diff-icon.violet{background:var(--violet-ll);}
+.diff-icon.amber{background:var(--amber-ll);}
+.diff-title{font-weight:700;font-size:.9rem;color:var(--navy);margin-bottom:4px;}
+.diff-body{font-size:.855rem;color:var(--muted);line-height:1.6;}
+
+/* ══ SLIDE 5 — OBJETIVO ══ */
+.obj-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:32px;position:relative;}
+.obj-flow::before{
+  content:'';position:absolute;
+  top:36px;left:12%;right:12%;height:2px;
+  background:linear-gradient(90deg,var(--blue),var(--cyan-l),var(--violet));
+  z-index:0;
+}
+.obj-step{text-align:center;padding:0 12px;position:relative;z-index:1;}
+.obj-dot{
+  width:72px;height:72px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;margin:0 auto 16px;
+  border:3px solid var(--border);background:var(--white);
+  box-shadow:0 4px 16px rgba(30,64,175,.12);
+  transition:transform .25s,box-shadow .25s;
+}
+.obj-step:hover .obj-dot{transform:scale(1.1);box-shadow:0 8px 24px rgba(30,64,175,.2);}
+.obj-step-num{font-family:monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px;}
+.obj-step-num.s1{color:var(--blue);}
+.obj-step-num.s2{color:var(--cyan);}
+.obj-step-num.s3{color:var(--violet);}
+.obj-step-num.s4{color:var(--rose);}
+.obj-title{font-weight:800;font-size:.9rem;color:var(--navy);margin-bottom:6px;}
+.obj-body{font-size:.8rem;color:var(--muted);line-height:1.55;}
+
+/* ══ SLIDE 6 — ALCANCE ══ */
+.scope-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px;}
+.scope-card{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:26px;transition:transform .25s,box-shadow .25s;}
+.scope-card:hover{transform:translateY(-5px);box-shadow:0 14px 36px rgba(30,64,175,.09);}
+.scope-head{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.scope-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+.scope-icon.blue{background:var(--blue-ll);}
+.scope-icon.cyan{background:var(--cyan-ll);}
+.scope-icon.violet{background:var(--violet-ll);}
+.scope-label{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:1rem;font-weight:800;color:var(--navy);}
+.scope-item{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:8px 0;border-bottom:1px solid var(--border);
+  font-size:.875rem;color:var(--slate);line-height:1.5;
+}
+.scope-item:last-child{border-bottom:none;}
+.scope-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px;}
+.scope-dot.blue{background:var(--blue-l);}
+.scope-dot.cyan{background:var(--cyan-l);}
+.scope-dot.violet{background:var(--violet-l);}
+
+/* ══ SLIDE 7 — INVERSIÓN ══ */
+.inv-grid{margin-top:28px;display:flex;flex-direction:column;gap:14px;}
+.inv-row{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:18px 22px;display:flex;align-items:center;gap:20px;transition:transform .2s,box-shadow .2s;}
+.inv-row:hover{transform:translateX(6px);box-shadow:0 6px 20px rgba(30,64,175,.07);}
+.inv-label{font-size:.9rem;font-weight:600;color:var(--navy);min-width:220px;}
+.inv-bar-wrap{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden;}
+.inv-bar{height:100%;border-radius:4px;width:0;transition:width 1.4s cubic-bezier(.4,0,.2,1);}
+.inv-bar.animated{} /* triggered by JS */
+.inv-row:nth-child(1) .inv-bar{background:linear-gradient(90deg,var(--blue),var(--blue-l));}
+.inv-row:nth-child(2) .inv-bar{background:linear-gradient(90deg,var(--cyan),var(--cyan-l));}
+.inv-row:nth-child(3) .inv-bar{background:linear-gradient(90deg,var(--violet),var(--violet-l));}
+.inv-row:nth-child(4) .inv-bar{background:linear-gradient(90deg,var(--rose),var(--rose-l));}
+.inv-row:nth-child(5) .inv-bar{background:linear-gradient(90deg,var(--amber),#FCD34D);}
+.inv-amount{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:1.1rem;font-weight:800;color:var(--navy);min-width:80px;text-align:right;}
+
+.inv-total{
+  background:var(--navy);border-radius:16px;padding:24px 28px;
+  display:flex;align-items:center;justify-content:space-between;margin-top:20px;
+}
+.inv-total-label{font-family:monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.45);}
+.inv-total-amt{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:3rem;font-weight:800;color:#60A5FA;letter-spacing:-.03em;}
+.inv-total-note{font-size:.8rem;color:rgba(255,255,255,.35);max-width:36ch;line-height:1.5;}
+
+/* ══ SLIDE 8 — CRONOGRAMA ══ */
+.gantt{margin-top:32px;}
+.gantt-header{display:grid;grid-template-columns:200px repeat(5,1fr);gap:0;margin-bottom:4px;}
+.gantt-col-label{font-family:monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);text-align:center;padding:6px;}
+.gantt-row{display:grid;grid-template-columns:200px repeat(5,1fr);gap:0;margin-bottom:8px;align-items:center;}
+.gantt-task{font-size:.88rem;font-weight:600;color:var(--navy);padding-right:16px;}
+.gantt-cells{display:contents;}
+.gantt-cell{height:36px;position:relative;border-radius:4px;}
+.gantt-bar{
+  position:absolute;height:24px;top:6px;border-radius:6px;
+  display:flex;align-items:center;padding:0 10px;
+  font-family:monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  color:white;font-weight:500;white-space:nowrap;
+  opacity:0;transition:opacity .6s ease,width .8s cubic-bezier(.4,0,.2,1);
+}
+.gantt-bar.b1{background:linear-gradient(90deg,var(--blue),var(--blue-l));}
+.gantt-bar.b2{background:linear-gradient(90deg,var(--cyan),var(--cyan-l));}
+.gantt-bar.b3{background:linear-gradient(90deg,var(--violet),var(--violet-l));}
+.gantt-bar.b4{background:linear-gradient(90deg,var(--rose),var(--rose-l));}
+.gantt-bar.b5{background:linear-gradient(90deg,var(--green),#34D399);}
+.gantt-bar.show{opacity:1;}
+
+.gantt-milestone{
+  margin-top:20px;background:var(--amber-ll);
+  border-left:4px solid var(--amber);padding:14px 18px;
+  border-radius:0 10px 10px 0;font-size:.875rem;color:var(--amber);
+}
+.gantt-milestone strong{color:var(--navy);}
+
+/* ══ SLIDE 9 — FACTORES ÉXITO ══ */
+.fce-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px;}
+.fce-card{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:24px;transition:transform .25s,box-shadow .25s;}
+.fce-card:hover{transform:translateY(-5px);box-shadow:0 14px 36px rgba(30,64,175,.09);}
+.fce-head{text-align:center;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--border);}
+.fce-emoji{font-size:2.2rem;display:block;margin-bottom:8px;}
+.fce-headlabel{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:1rem;font-weight:800;color:var(--navy);}
+.fce-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.04);font-size:.855rem;color:var(--slate);line-height:1.55;}
+.fce-item:last-child{border-bottom:none;}
+.fce-check{font-size:.8rem;margin-top:2px;flex-shrink:0;}
+
+/* ══ SLIDE 10 — ÉTICA ══ */
+.eth-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px;}
+.eth-card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:20px;transition:transform .25s,border-color .25s;}
+.eth-card:hover{transform:translateY(-4px);border-color:var(--blue-l);}
+.eth-icon{font-size:1.8rem;margin-bottom:10px;}
+.eth-title{font-weight:700;font-size:.85rem;color:var(--navy);margin-bottom:5px;}
+.eth-body{font-size:.825rem;color:var(--muted);line-height:1.55;}
+
+/* ══ CLOSING ══ */
+.closing{
+  min-height:100vh;background:var(--navy);
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:80px 64px;
+  flex-direction:column;position:relative;overflow:hidden;
+}
+.closing::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(59,130,246,.15) 0%,transparent 65%);}
+.closing-quote{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:clamp(2rem,5vw,3.8rem);font-weight:800;line-height:1.12;letter-spacing:-.025em;color:#fff;max-width:24ch;margin-bottom:22px;position:relative;z-index:1;}
+.closing-quote em{color:#60A5FA;font-style:normal;}
+.closing-sub{font-size:1rem;color:rgba(255,255,255,.42);max-width:44ch;margin:0 auto 36px;line-height:1.7;position:relative;z-index:1;}
+.cpills{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative;z-index:1;}
+.cpill{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);padding:9px 18px;border-radius:30px;font-family:monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;transition:all .2s;cursor:default;}
+.cpill:hover{background:rgba(59,130,246,.2);border-color:rgba(96,165,250,.5);color:#60A5FA;}
+.closing-auth{border-top:1px solid rgba(255,255,255,.1);padding-top:22px;margin-top:40px;position:relative;z-index:1;}
+.closing-auth-name{font-family:'Cabinet Grotesk',sans-serif;font-size:1rem;font-weight:800;color:rgba(255,255,255,.8);}
+.closing-auth-role{font-family:monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-top:5px;}
+
+.sep{width:36px;height:3px;background:var(--blue);border-radius:2px;margin:16px 0;}
+</style>
+</head>
+<body>
+
+<div id="prog"></div>
+<div id="ctr">01 / 11</div>
+<div id="hint">↑ ↓ · Espacio para avanzar</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 1 — PORTADA
+══════════════════════════════════ -->
+<div class="cover" data-slide="1">
+  <div class="neural-bg"></div>
+  <div class="neural-grid"></div>
+  <div class="pulse-ring"></div>
+  <div class="pulse-ring"></div>
+  <div class="pulse-ring"></div>
+  <div class="cover-ghost">Ψ</div>
+  <div class="cover-inner">
+    <div class="cover-badge">Innovación en Salud con IA · Concepto de Producto</div>
+    <div class="cover-title">
+      <span class="c1">PSYCH</span><br>
+      <span class="c2">AI</span><br>
+      COPILOT
+    </div>
+    <div class="cover-concept">
+      Una plataforma de apoyo a la entrevista psiquiátrica multimodal — con generación asistida de historia clínica, formulación estructurada y enfoque dimensional.
+    </div>
+    <div class="cover-tags">
+      <span class="ctag">Audio · Video · Texto</span>
+      <span class="ctag">Multimodal</span>
+      <span class="ctag">Español · Latinoamérica</span>
+      <span class="ctag">MVP · USD 2,600</span>
+    </div>
+    <div class="cover-author">
+      <div class="auth-name">Henry Sánchez Rueda</div>
+      <div class="auth-role">Médico Psiquiatra · CSMC Allin Kawsay</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 2 — EL PROBLEMA
+══════════════════════════════════ -->
+<div class="slide" data-slide="2">
+  <div class="slide-num rv">01 — El Problema</div>
+  <h2 class="rv d1">La psiquiatría exige pensar, escuchar, observar<br>y documentar <em>al mismo tiempo</em></h2>
+  <p class="lead rv d2">La fricción no está en la entrevista — está en todo lo que el médico debe procesar simultáneamente mientras intenta estar presente con su paciente.</p>
+
+  <div class="prob-grid">
+    <div class="prob-card rv d2">
+      <div class="prob-icon">👁️</div>
+      <div class="prob-title">Observación simultánea</div>
+      <div class="prob-body">Lenguaje verbal y no verbal al mismo tiempo. Tono, latencia, contacto visual, gestos — todo cuenta y todo ocurre ahora.</div>
+    </div>
+    <div class="prob-card rv d3">
+      <div class="prob-icon">⚡</div>
+      <div class="prob-title">Síntesis en tiempo real</div>
+      <div class="prob-body">Entrevistas de 30–60 minutos. El médico construye la formulación mientras escucha, sin poder pausar ni retroceder.</div>
+    </div>
+    <div class="prob-card rv d4">
+      <div class="prob-icon">🧩</div>
+      <div class="prob-title">Integración compleja</div>
+      <div class="prob-body">Síntomas, antecedentes, trayectoria, medicación previa, contexto biopsicosocial — todo debe integrarse en una nota coherente.</div>
+    </div>
+    <div class="prob-card rv d5">
+      <div class="prob-icon">📋</div>
+      <div class="prob-title">Riesgo de omisión</div>
+      <div class="prob-body">Al redactar post-consulta, detalles críticos se pierden. La carga cognitiva reemplaza la presencia clínica.</div>
+    </div>
+  </div>
+
+  <div class="cload rv d6">
+    <div class="cload-inner">
+      <div class="cload-title">Resultado: el médico está presente físicamente, pero cognitivamente dividido</div>
+      <div class="cload-text">Esto incrementa la carga cognitiva, dificulta la documentación completa y reduce la calidad del vínculo terapéutico — el activo más valioso de la consulta psiquiátrica.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 3 — PANORAMA COMPETITIVO
+══════════════════════════════════ -->
+<div class="slide" data-slide="3">
+  <div class="slide-num rv">02 — Panorama Competitivo</div>
+  <h2 class="rv d1">Existen referentes reales — pero <em>ninguno entra de lleno</em> en psiquiatría multimodal</h2>
+
+  <div class="comp-hero rv d2">
+    <div class="comp-hero-inner">
+      <div class="comp-hero-tag">Posicionamiento diferencial</div>
+      <div class="comp-hero-text">Más que un scribe clínico: un <strong style="color:#60A5FA">copiloto psiquiátrico multimodal</strong> para el contexto latinoamericano</div>
+      <div class="comp-hero-diff">Video + análisis no verbal + lectura dimensional + longitudinal → combinación inexistente en el mercado actual</div>
+    </div>
+  </div>
+
+  <div class="comp-grid">
+    <div class="comp-card t1 rv d2">
+      <div class="comp-name">Telepatía</div>
+      <div class="comp-tag">Referente más cercano para español / LATAM</div>
+      <div class="comp-body">Transcripción en tiempo real, anamnesis estructurada y copiloto clínico integrado. Buen referente para el mercado hispano.</div>
+      <span class="comp-badge">Sin análisis no verbal</span>
+    </div>
+    <div class="comp-card t2 rv d3">
+      <div class="comp-name">Glass Health</div>
+      <div class="comp-tag">Ambient scribing + clinical decision support</div>
+      <div class="comp-body">Combina documentación con soporte a decisiones clínicas. Sólido pero generalista — no especializado en psiquiatría.</div>
+      <span class="comp-badge">Sin enfoque psiquiátrico</span>
+    </div>
+    <div class="comp-card t3 rv d4">
+      <div class="comp-name">PMHScribe</div>
+      <div class="comp-tag">El más cercano en salud mental</div>
+      <div class="comp-body">Diseñado para psiquiatras, PMHNPs y terapeutas. Genera formatos SOAP, DAP y BIRP. Referente directo a superar.</div>
+      <span class="comp-badge" style="background:var(--violet-ll);color:var(--violet);">Sin video ni lectura dimensional</span>
+    </div>
+    <div class="comp-card t4 rv d5">
+      <div class="comp-name">JotPsych</div>
+      <div class="comp-tag">Behavioral health y control de datos</div>
+      <div class="comp-body">Med management, therapy visits, Spravato y TMS. Énfasis en control de datos. Orientado al mercado norteamericano.</div>
+      <span class="comp-badge" style="background:var(--rose-ll);color:var(--rose);">Sin contexto LATAM</span>
+    </div>
+  </div>
+
+  <div class="ibox cyan rv" style="margin-top:20px">
+    <strong>Marco ético APA:</strong> Estas herramientas ya son reconocidas como relevantes para psiquiatría. La APA enfatiza privacidad, seguridad, revisión humana y uso responsable — principios que este proyecto incorpora por diseño.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 4 — DIFERENCIAL
+══════════════════════════════════ -->
+<div class="slide" data-slide="4">
+  <div class="slide-num rv">03 — Posicionamiento Diferencial</div>
+  <h2 class="rv d1">Qué hace <em>único</em> a este proyecto</h2>
+  <p class="lead rv d2">No es solo un escriba clínico. La propuesta combina documentación, lectura psiquiátrica y análisis multimodal orientado al contexto latinoamericano.</p>
+
+  <div class="diff-grid">
+    <div class="diff-card rv d2">
+      <div class="diff-icon blue">Ψ</div>
+      <div>
+        <div class="diff-title">Especialización en psiquiatría</div>
+        <div class="diff-body">Diseñado para comprender la lógica de la entrevista psiquiátrica, el examen mental estructurado y la narrativa clínica. No es una app clínica genérica con módulo de salud mental.</div>
+      </div>
+    </div>
+    <div class="diff-card rv d3">
+      <div class="diff-icon cyan">◉</div>
+      <div>
+        <div class="diff-title">Multimodalidad real</div>
+        <div class="diff-body">Integra audio, texto, video y conducta observable. Captura lo que ocurre más allá de la transcripción — incluyendo lenguaje no verbal, pausas, afecto y congruencia.</div>
+      </div>
+    </div>
+    <div class="diff-card rv d4">
+      <div class="diff-icon violet">≈</div>
+      <div>
+        <div class="diff-title">Enfoque dimensional y longitudinal</div>
+        <div class="diff-body">Aporta lectura de trayectorias, redes clínicas y evolución sintomática. El nivel de formulación que los escribas actuales no ofrecen — y que el psiquiatra más necesita.</div>
+      </div>
+    </div>
+    <div class="diff-card rv d5">
+      <div class="diff-icon amber">⌂</div>
+      <div>
+        <div class="diff-title">Pensado para español y Latinoamérica</div>
+        <div class="diff-body">Adaptado al contexto lingüístico, clínico y regulatorio regional. Desde vocabulario hasta flujos de trabajo propios de los sistemas de salud latinoamericanos.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ibox navy rv d6">
+    <strong>Conclusión estratégica:</strong> El proyecto se diferencia si se presenta como una <strong style="color:#60A5FA">plataforma de apoyo a la entrevista psiquiátrica multimodal</strong>, no como otra app de transcripción clínica. Esa es la apuesta diferenciadora que ningún competidor actual ocupa.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 5 — OBJETIVO
+══════════════════════════════════ -->
+<div class="slide" data-slide="5">
+  <div class="slide-num rv">04 — Objetivo</div>
+  <h2 class="rv d1">Hacer <em>invisible la carga documental</em><br>y visible el razonamiento clínico</h2>
+  <p class="lead rv d2">Desarrollar una app apoyada en IA que asista la consulta psiquiátrica mediante transcripción en vivo, análisis multimodal y generación asistida de historia clínica estructurada.</p>
+
+  <div class="obj-flow rv d3">
+    <div class="obj-step">
+      <div class="obj-dot">🎙️</div>
+      <div class="obj-step-num s1">Paso 01</div>
+      <div class="obj-title">Transcribir</div>
+      <div class="obj-body">Capturar la entrevista clínica en tiempo real con alta precisión en español clínico.</div>
+    </div>
+    <div class="obj-step">
+      <div class="obj-dot">🔍</div>
+      <div class="obj-step-num s2">Paso 02</div>
+      <div class="obj-title">Analizar</div>
+      <div class="obj-body">Integrar lenguaje verbal y no verbal a través de audio y video. Capturar lo que las palabras no dicen.</div>
+    </div>
+    <div class="obj-step">
+      <div class="obj-dot">🧠</div>
+      <div class="obj-step-num s3">Paso 03</div>
+      <div class="obj-title">Sintetizar</div>
+      <div class="obj-body">Convertir la consulta en una historia clínica editable y ordenada, lista para revisión médica.</div>
+    </div>
+    <div class="obj-step">
+      <div class="obj-dot">📊</div>
+      <div class="obj-step-num s4">Paso 04</div>
+      <div class="obj-title">Estructurar</div>
+      <div class="obj-body">Aportar lectura dimensional, trayectorias clínicas y sistemas de formulación psiquiátrica.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 6 — ALCANCE
+══════════════════════════════════ -->
+<div class="slide" data-slide="6">
+  <div class="slide-num rv">04B — Alcance</div>
+  <h2 class="rv d1">¿Para quién, dónde y qué <em>entrega el MVP</em>?</h2>
+
+  <div class="scope-grid">
+    <div class="scope-card rv d2">
+      <div class="scope-head">
+        <div class="scope-icon blue">👨‍⚕️</div>
+        <div class="scope-label">Usuarios</div>
+      </div>
+      <div class="scope-item"><div class="scope-dot blue"></div>Psiquiatras en ejercicio clínico</div>
+      <div class="scope-item"><div class="scope-dot blue"></div>Residentes de psiquiatría</div>
+      <div class="scope-item"><div class="scope-dot blue"></div>Equipos de salud mental en APS (expansión futura)</div>
+    </div>
+    <div class="scope-card rv d3">
+      <div class="scope-head">
+        <div class="scope-icon cyan">🏥</div>
+        <div class="scope-label">Entorno de Uso</div>
+      </div>
+      <div class="scope-item"><div class="scope-dot cyan"></div>Consulta ambulatoria</div>
+      <div class="scope-item"><div class="scope-dot cyan"></div>Evaluación inicial y diagnóstica</div>
+      <div class="scope-item"><div class="scope-dot cyan"></div>Seguimiento clínico longitudinal</div>
+      <div class="scope-item"><div class="scope-dot cyan"></div>Teleconsulta</div>
+    </div>
+    <div class="scope-card rv d4">
+      <div class="scope-head">
+        <div class="scope-icon violet">🚀</div>
+        <div class="scope-label">MVP — Entregables</div>
+      </div>
+      <div class="scope-item"><div class="scope-dot violet"></div>Transcripción en vivo en español</div>
+      <div class="scope-item"><div class="scope-dot violet"></div>Resumen clínico estructurado</div>
+      <div class="scope-item"><div class="scope-dot violet"></div>Borrador de historia clínica editable</div>
+      <div class="scope-item"><div class="scope-dot violet"></div><strong>Edición final obligatoria por el médico</strong></div>
+    </div>
+  </div>
+
+  <div class="ibox rose rv d5">
+    <strong>Límite del sistema:</strong> herramienta de apoyo clínico y documental. No reemplaza el juicio del psiquiatra ni toma decisiones autónomas. El médico siempre revisa, edita y firma la nota final.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 7 — INVERSIÓN
+══════════════════════════════════ -->
+<div class="slide" data-slide="7">
+  <div class="slide-num rv">05 — Inversión Estimada</div>
+  <h2 class="rv d1">Un MVP clínico real por <em>USD 2,600</em></h2>
+  <p class="lead rv d2">Presupuesto ajustado a la etapa de validación académica. Si el proyecto escala a producto clínico real, el costo crecerá por validación regulatoria, cumplimiento e integración.</p>
+
+  <div class="inv-grid rv d3" id="inv-grid">
+    <div class="inv-row">
+      <div class="inv-label">🎨 Diseño funcional y UX</div>
+      <div class="inv-bar-wrap"><div class="inv-bar" data-pct="11.5"></div></div>
+      <div class="inv-amount">USD 300</div>
+    </div>
+    <div class="inv-row">
+      <div class="inv-label">💻 Desarrollo del prototipo</div>
+      <div class="inv-bar-wrap"><div class="inv-bar" data-pct="38.5"></div></div>
+      <div class="inv-amount">USD 1,000</div>
+    </div>
+    <div class="inv-row">
+      <div class="inv-label">🤖 Modelos de IA e integración</div>
+      <div class="inv-bar-wrap"><div class="inv-bar" data-pct="26.9"></div></div>
+      <div class="inv-amount">USD 700</div>
+    </div>
+    <div class="inv-row">
+      <div class="inv-label">🧪 Pilotaje y validación inicial</div>
+      <div class="inv-bar-wrap"><div class="inv-bar" data-pct="11.5"></div></div>
+      <div class="inv-amount">USD 300</div>
+    </div>
+    <div class="inv-row">
+      <div class="inv-label">🔒 Seguridad y pruebas técnicas</div>
+      <div class="inv-bar-wrap"><div class="inv-bar" data-pct="11.5"></div></div>
+      <div class="inv-amount">USD 300</div>
+    </div>
+  </div>
+
+  <div class="inv-total rv d4">
+    <div>
+      <div class="inv-total-label">Total estimado MVP</div>
+      <div class="inv-total-amt">USD 2,600</div>
+    </div>
+    <div class="inv-total-note">Horizonte de validación: 4.5–5 meses. Presupuesto académico para probar el concepto antes de escalar a producto clínico real.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 8 — CRONOGRAMA
+══════════════════════════════════ -->
+<div class="slide" data-slide="8">
+  <div class="slide-num rv">06 — Cronograma</div>
+  <h2 class="rv d1">Horizonte de <em>4.5 a 5 meses</em> — de concepto a piloto</h2>
+
+  <div class="gantt rv d2" id="gantt">
+    <div class="gantt-header">
+      <div></div>
+      <div class="gantt-col-label">Mes 1</div>
+      <div class="gantt-col-label">Mes 2</div>
+      <div class="gantt-col-label">Mes 3</div>
+      <div class="gantt-col-label">Mes 4</div>
+      <div class="gantt-col-label">Mes 5</div>
+    </div>
+
+    <!-- Row 1 -->
+    <div class="gantt-row">
+      <div class="gantt-task">🎨 Diseño clínico y flujos</div>
+      <div class="gantt-cell" style="grid-column:2/4">
+        <div class="gantt-bar b1" style="left:2%;width:95%;">Diseño</div>
+      </div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+    </div>
+    <!-- Row 2 -->
+    <div class="gantt-row">
+      <div class="gantt-task">💻 Desarrollo del MVP</div>
+      <div class="gantt-cell"></div>
+      <div class="gantt-cell" style="grid-column:3/5">
+        <div class="gantt-bar b2" style="left:2%;width:95%;">Desarrollo</div>
+      </div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div>
+    </div>
+    <!-- Row 3 -->
+    <div class="gantt-row">
+      <div class="gantt-task">🤖 Integración y ajuste IA</div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div>
+      <div class="gantt-cell" style="grid-column:4/5">
+        <div class="gantt-bar b3" style="left:5%;width:90%;">IA</div>
+      </div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div>
+    </div>
+    <!-- Row 4 -->
+    <div class="gantt-row">
+      <div class="gantt-task">🧪 Pilotaje con usuarios</div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+      <div class="gantt-cell" style="grid-column:5/6">
+        <div class="gantt-bar b4" style="left:5%;width:90%;">Piloto</div>
+      </div>
+      <div class="gantt-cell"></div>
+    </div>
+    <!-- Row 5 -->
+    <div class="gantt-row">
+      <div class="gantt-task">📊 Análisis final</div>
+      <div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div><div class="gantt-cell"></div>
+      <div class="gantt-cell" style="grid-column:6/7">
+        <div class="gantt-bar b5" style="left:5%;width:90%;">Análisis</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gantt-milestone rv d3">
+    <strong>🎯 Hito crítico:</strong> El piloto debe medir usabilidad, precisión de la transcripción y aceptabilidad clínica antes de escalar. Sin esos datos, no existe base para justificar la siguiente fase de inversión.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 9 — FACTORES DE ÉXITO
+══════════════════════════════════ -->
+<div class="slide" data-slide="9">
+  <div class="slide-num rv">07 — Factores Críticos de Éxito</div>
+  <h2 class="rv d1">Valor para <em>tres actores simultáneos</em></h2>
+  <p class="lead rv d2">Un proyecto de IA en salud solo es sostenible si genera valor real y demostrable para el psiquiatra, el paciente y el sistema al mismo tiempo.</p>
+
+  <div class="fce-grid">
+    <div class="fce-card rv d2">
+      <div class="fce-head">
+        <span class="fce-emoji">👨‍⚕️</span>
+        <div class="fce-headlabel">Psiquiatra</div>
+      </div>
+      <div class="fce-item"><span class="fce-check">✅</span>Menor carga documental post-consulta</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Mayor foco y presencia en la entrevista</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Mejor completitud y calidad de notas</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Apoyo al análisis clínico complejo</div>
+    </div>
+    <div class="fce-card rv d3">
+      <div class="fce-head">
+        <span class="fce-emoji">🧑</span>
+        <div class="fce-headlabel">Paciente</div>
+      </div>
+      <div class="fce-item"><span class="fce-check">✅</span>Médico con más escucha activa real</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Menos interrupciones para tomar notas</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Mejor experiencia de consulta</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Mayor continuidad del cuidado</div>
+    </div>
+    <div class="fce-card rv d4">
+      <div class="fce-head">
+        <span class="fce-emoji">🏛️</span>
+        <div class="fce-headlabel">Sistema</div>
+      </div>
+      <div class="fce-item"><span class="fce-check">✅</span>Registros más estandarizados</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Mejor trazabilidad clínica</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Potencial utilidad en calidad asistencial</div>
+      <div class="fce-item"><span class="fce-check">✅</span>Escalabilidad del modelo a otros centros</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 10 — ÉTICA Y SEGURIDAD
+══════════════════════════════════ -->
+<div class="slide" data-slide="10">
+  <div class="slide-num rv">08 — Ética y Seguridad</div>
+  <h2 class="rv d1">Clínicamente valiosa, técnicamente segura,<br><em>éticamente responsable</em></h2>
+  <p class="lead rv d2">Una herramienta de IA en psiquiatría no puede ser solo técnicamente funcional. Debe estar diseñada desde el principio con privacidad y responsabilidad como valores fundacionales, no como cumplimiento legal posterior.</p>
+
+  <div class="eth-grid">
+    <div class="eth-card rv d2">
+      <div class="eth-icon">📝</div>
+      <div class="eth-title">Consentimiento informado</div>
+      <div class="eth-body">Previo y explícito. El paciente sabe que IA asiste la consulta antes de que empiece. Sin consentimiento, sin activación.</div>
+    </div>
+    <div class="eth-card rv d3">
+      <div class="eth-icon">🔐</div>
+      <div class="eth-title">Protección de datos</div>
+      <div class="eth-body">Cifrado de datos sensibles en tránsito y en reposo. Arquitectura diseñada para minimizar exposición de información clínica.</div>
+    </div>
+    <div class="eth-card rv d4">
+      <div class="eth-icon">👁️</div>
+      <div class="eth-title">Supervisión humana obligatoria</div>
+      <div class="eth-body">Ninguna nota se usa sin revisión y firma del médico. La IA propone — el psiquiatra decide. Sin excepción.</div>
+    </div>
+    <div class="eth-card rv d5">
+      <div class="eth-icon">🔎</div>
+      <div class="eth-title">Transparencia con el paciente</div>
+      <div class="eth-body">Explicación clara del rol de la IA, qué captura, cómo se procesa y quién accede. Sin opacidad algorítmica.</div>
+    </div>
+    <div class="eth-card rv d6">
+      <div class="eth-icon">⚖️</div>
+      <div class="eth-title">Control de sesgos</div>
+      <div class="eth-body">Monitoreo activo de errores de transcripción e inferencia. Auditoría continua de calidad y validación clínica periódica.</div>
+    </div>
+    <div class="eth-card rv d7">
+      <div class="eth-icon">🚫</div>
+      <div class="eth-title">Sin autonomía clínica</div>
+      <div class="eth-body">No interpreta sola situaciones críticas (riesgo suicida, psicosis aguda). En escenarios de riesgo, el sistema señala y deriva — no actúa.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SLIDE 11 — CIERRE
+══════════════════════════════════ -->
+<div class="closing" data-slide="11">
+  <div class="closing-quote rv">
+    El psiquiatra que <em>escucha de verdad</em> necesita dejar de tomar notas para escuchar de verdad
+  </div>
+  <div class="closing-sub rv d1">
+    PsychAI Copilot resuelve exactamente esa paradoja — con IA multimodal, diseñada para psiquiatría y construida para Latinoamérica.
+  </div>
+  <div class="cpills rv d2">
+    <span class="cpill">Psiquiatría especializada</span>
+    <span class="cpill">Audio · Video · Texto</span>
+    <span class="cpill">Dimensional + longitudinal</span>
+    <span class="cpill">Español · LATAM</span>
+    <span class="cpill">MVP: USD 2,600</span>
+    <span class="cpill">Ético por diseño</span>
+  </div>
+  <div class="closing-auth rv d3">
+    <div class="closing-auth-name">Henry Sánchez Rueda</div>
+    <div class="closing-auth-role">Médico Psiquiatra · CSMC Allin Kawsay · Innovación en Salud con IA</div>
+  </div>
+</div>
+
+<script>
+// REVEAL
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on');});
+},{threshold:.08,rootMargin:'0px 0px -20px 0px'});
+document.querySelectorAll('.rv,.rv-l,.rv-r,.rv-s').forEach(el=>obs.observe(el));
+
+// PROGRESS + COUNTER
+const slides=document.querySelectorAll('[data-slide]');
+const prog=document.getElementById('prog');
+const ctr=document.getElementById('ctr');
+const total=slides.length;
+
+function getCur(){let c=0,m=Infinity;slides.forEach((s,i)=>{const d=Math.abs(s.getBoundingClientRect().top);if(d<m){m=d;c=i;}});return c;}
+function upd(){const i=getCur();prog.style.width=(i/(total-1)*100)+'%';ctr.textContent=String(i+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');}
+window.addEventListener('scroll',upd,{passive:true});
+function go(i){if(i>=0&&i<total)slides[i].scrollIntoView({behavior:'smooth'});}
+document.addEventListener('keydown',e=>{
+  const c=getCur();
+  if(e.key==='ArrowDown'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(c+1);}
+  else if(e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();go(c-1);}
+  else if(e.key==='Home')go(0);
+  else if(e.key==='End')go(total-1);
+});
+setTimeout(()=>{document.getElementById('hint').style.opacity='0';},5000);
+upd();
+
+// ANIMATE INVESTMENT BARS
+const invObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.inv-bar').forEach(bar=>{
+        const pct=bar.getAttribute('data-pct');
+        setTimeout(()=>{bar.style.width=pct+'%';},200);
+      });
+      invObs.unobserve(e.target);
+    }
+  });
+},{threshold:.3});
+const invGrid=document.getElementById('inv-grid');
+if(invGrid) invObs.observe(invGrid);
+
+// ANIMATE GANTT BARS
+const ganttObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.gantt-bar').forEach((bar,i)=>{
+        setTimeout(()=>{bar.classList.add('show');},i*180);
+      });
+      ganttObs.unobserve(e.target);
+    }
+  });
+},{threshold:.2});
+const ganttEl=document.getElementById('gantt');
+if(ganttEl) ganttObs.observe(ganttEl);
+</script>
+</body>
+</html>
